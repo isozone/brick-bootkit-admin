@@ -46,7 +46,9 @@ public interface OrderProvider {
      * unbounded and each plugin defines them differently, so they are not
      * exposed here.</p>
      *
-     * @param sourceCode source code; {@code null} means all sources
+     * @param sourceCode source code; must be non-blank — the host ledger
+     *                   forbids cross-source scans so one plugin cannot read
+     *                   another plugin's payment flow
      * @param paidSince  only orders paid at/after this time; {@code null}
      *                   means no lower bound
      * @param limit      batch cap; implementations clamp it
@@ -55,14 +57,17 @@ public interface OrderProvider {
     List<OrderInfo> listPaidSince(String sourceCode, Date paidSince, int limit);
 
     /**
-     * Orders awaiting delivery confirmation for a source (delivery requested
-     * but not yet acknowledged by the pay platform).
+     * Orders awaiting delivery confirmation (delivery requested but not yet
+     * acknowledged by the pay platform), oldest paid first.
      *
-     * @param sourceCode source code; {@code null} means all sources
-     * @param limit      batch cap; implementations clamp it
+     * <p>Only virtual-pay channels have a "report delivery to platform" step;
+     * other channels return an empty list.</p>
+     *
+     * @param paidSince only orders paid at/after this time; pass a recent
+     *                  bound — the platform's last deadline is ~24h and older
+     *                  orders can only be rescued manually
+     * @param limit     batch cap; implementations clamp it
      * @return pending-delivery orders, never {@code null}
      */
-    default List<OrderInfo> listPendingDeliveries(String sourceCode, int limit) {
-        return List.of();
-    }
+    List<OrderInfo> listPendingDeliveries(Date paidSince, int limit);
 }

@@ -24,4 +24,36 @@ public interface PermissionProvider {
      *         privilege; {@code false} when no user context is present
      */
     boolean isCurrentUserSuper();
+
+    /**
+     * Permission codes granted to a user, aggregated across the user's roles.
+     *
+     * <p>Default returns an empty set: hosts that do not expose permission
+     * codes keep the previous two-method contract working unchanged.</p>
+     *
+     * @param userId account id
+     * @return permission codes, never {@code null}
+     */
+    default java.util.Set<String> getPermCodes(Long userId) {
+        return java.util.Set.of();
+    }
+
+    /**
+     * Whether a user holds a specific permission code.
+     *
+     * <p>Super accounts are treated as holding every permission.</p>
+     *
+     * @param userId    account id
+     * @param permCode  permission code to check
+     * @return {@code true} when granted
+     */
+    default boolean hasPermission(Long userId, String permCode) {
+        if (permCode == null || permCode.isBlank()) {
+            return false;
+        }
+        if (isSuperAccount(userId)) {
+            return true;
+        }
+        return getPermCodes(userId).contains(permCode);
+    }
 }
